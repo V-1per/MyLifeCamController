@@ -9,7 +9,7 @@ _Última atualização: 2026-12-16, no Windows._
 - Nada combinado. Perguntar ao dono (V-1per) se há alguma ideia ou problema com a câmara.
 
 ## Pendente / à espera do dono (V-1per)
-- Há uma release v1.0.0 em rascunho (Draft) no GitHub: perguntar se é para apagar.
+- Nada. (O rascunho da release v1.0.0 foi apagado a 2026-12-16; a tag `v1.0.0` ficou.)
 
 ## Atenção
 - O .NET 9 SDK (9.0.321) está instalado no Windows, em `C:\Program Files\dotnet`.
