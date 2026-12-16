@@ -1,4 +1,5 @@
 using Microsoft.Win32;
+using MyLifeCamController.Core;
 
 namespace MyLifeCamController;
 
@@ -8,22 +9,22 @@ internal static class StartupRegistration
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string ValueName = "MyLifeCamController";
 
-    public static bool IsEnabled()
+    public static StartupMode GetMode()
     {
         using var key = Registry.CurrentUser.OpenSubKey(RunKey);
-        return key?.GetValue(ValueName) is string;
+        return StartupCommand.Parse(key?.GetValue(ValueName) as string);
     }
 
-    public static void SetEnabled(bool enabled)
+    public static void SetMode(StartupMode mode)
     {
         using var key = Registry.CurrentUser.CreateSubKey(RunKey);
-        if (enabled)
+        if (mode == StartupMode.Off)
         {
-            key.SetValue(ValueName, $"\"{Environment.ProcessPath}\" --apply");
+            key.DeleteValue(ValueName, throwOnMissingValue: false);
         }
         else
         {
-            key.DeleteValue(ValueName, throwOnMissingValue: false);
+            key.SetValue(ValueName, StartupCommand.Build(Environment.ProcessPath!, mode));
         }
     }
 }

@@ -1,12 +1,13 @@
 using System.Text;
 using MyLifeCamController.Core;
+using MyLifeCamController.Core.Audio;
 using MyLifeCamController.Core.Camera;
 using MyLifeCamController.Core.Settings;
 
 namespace MyLifeCamController;
 
 /// <summary>
-/// "--apply": applies the saved settings to every connected camera without showing a window.
+/// "--apply": applies the saved settings to every connected camera and microphone without showing a window.
 /// Used at Windows sign-in, when the camera may take a few seconds to appear.
 /// </summary>
 internal static class ApplyMode
@@ -24,10 +25,16 @@ internal static class ApplyMode
             .Where(d => d.Value.Properties.Count > 0)
             .Select(d => d.Key)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var pendingMics = settings.Microphones
+            .Where(m => m.Value.Volume != null || m.Value.Muted != null)
+            .Select(m => m.Key)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         var deadline = DateTime.UtcNow + Timeout;
-        while (pending.Count > 0)
+        while (pending.Count > 0 || pendingMics.Count > 0)
         {
+            ApplyMicrophones(settings, pendingMics, log);
+
             foreach (var device in SafeList(log))
             {
                 if (!pending.Contains(device.SettingsKey))
@@ -51,7 +58,7 @@ internal static class ApplyMode
                 }
             }
 
-            if (pending.Count == 0 || DateTime.UtcNow >= deadline)
+            if ((pending.Count == 0 && pendingMics.Count == 0) || DateTime.UtcNow >= deadline)
             {
                 break;
             }
@@ -64,8 +71,52 @@ internal static class ApplyMode
             log.AppendLine(Lang.T($"  {pending.Count} câmara(s) guardada(s) não encontrada(s).", $"  {pending.Count} saved camera(s) not found."));
         }
 
+        if (pendingMics.Count > 0)
+        {
+            log.AppendLine(Lang.T($"  {pendingMics.Count} microfone(s) guardado(s) não encontrado(s).", $"  {pendingMics.Count} saved microphone(s) not found."));
+        }
+
         WriteLog(log.ToString());
-        return pending.Count == 0 ? 0 : 1;
+        return pending.Count == 0 && pendingMics.Count == 0 ? 0 : 1;
+    }
+
+    private static void ApplyMicrophones(AppSettings settings, HashSet<string> pending, StringBuilder log)
+    {
+        if (pending.Count == 0)
+        {
+            return;
+        }
+
+        IReadOnlyList<MicrophoneInfo> microphones;
+        try
+        {
+            microphones = MicrophoneInfo.ListActive();
+        }
+        catch (Exception ex)
+        {
+            log.AppendLine(Lang.T($"  erro a listar microfones: {ex.Message}", $"  error listing microphones: {ex.Message}"));
+            return;
+        }
+
+        foreach (var microphone in microphones)
+        {
+            if (!pending.Contains(microphone.Id))
+            {
+                continue;
+            }
+
+            try
+            {
+                using var session = new MicrophoneSession(microphone);
+                int n = session.Apply(settings.Microphones[microphone.Id]);
+                log.AppendLine(Lang.T($"  {microphone.Name}: {n} definições aplicadas", $"  {microphone.Name}: {n} settings applied"));
+                pending.Remove(microphone.Id);
+            }
+            catch (Exception ex)
+            {
+                log.AppendLine(Lang.T($"  {microphone.Name}: erro: {ex.Message}", $"  {microphone.Name}: error: {ex.Message}"));
+            }
+        }
     }
 
     private static IReadOnlyList<CameraDeviceInfo> SafeList(StringBuilder log)

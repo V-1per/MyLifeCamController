@@ -1,15 +1,15 @@
 using MyLifeCamController.Core.Camera;
+using MyLifeCamController.Ui;
 
 namespace MyLifeCamController;
 
-/// <summary>One line of the panel: name, slider, value and an "Auto" checkbox.</summary>
+/// <summary>One line of the panel: name, slider, value and an "Auto" switch.</summary>
 internal sealed class PropertyRow : UserControl
 {
-    private readonly TrackBar _slider;
+    private readonly FlatSlider _slider;
     private readonly Label _value;
-    private readonly CheckBox _auto;
+    private readonly ToggleSwitch _auto;
     private bool _updating;
-    private bool _dragging;
 
     public CameraProperty Property { get; }
 
@@ -17,14 +17,17 @@ internal sealed class PropertyRow : UserControl
     public event EventHandler<PropertyValue>? UserChanged;
 
     /// <summary>True while the user is holding the slider, so live refreshes don't fight them.</summary>
-    public bool IsInteracting => _dragging;
+    public bool IsInteracting => _slider.IsDragging;
 
     public bool IsAuto => _auto.Checked;
 
     public PropertyRow(CameraProperty property)
     {
         Property = property;
-        Height = 40;
+        BackColor = Theme.Surface;
+        ForeColor = Theme.Text;
+        Font = Theme.BaseFont;
+        Height = LogicalToDeviceUnits(38);
         Margin = new Padding(0);
 
         var layout = new TableLayoutPanel
@@ -32,11 +35,12 @@ internal sealed class PropertyRow : UserControl
             Dock = DockStyle.Fill,
             ColumnCount = 4,
             RowCount = 1,
+            BackColor = Theme.Surface,
         };
-        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 130));
+        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, LogicalToDeviceUnits(130)));
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 70));
-        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 70));
+        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, LogicalToDeviceUnits(70)));
+        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, LogicalToDeviceUnits(82)));
 
         var name = new Label
         {
@@ -44,22 +48,18 @@ internal sealed class PropertyRow : UserControl
             Dock = DockStyle.Fill,
             TextAlign = ContentAlignment.MiddleLeft,
             AutoEllipsis = true,
+            ForeColor = Theme.Text,
         };
 
-        _slider = new TrackBar
+        _slider = new FlatSlider
         {
             Dock = DockStyle.Fill,
             Minimum = property.Min,
             Maximum = property.Max,
             SmallChange = property.Step,
             LargeChange = Math.Max(property.Step, (property.Max - property.Min) / 10),
-            TickStyle = TickStyle.None,
-            AutoSize = false,
-            Height = 30,
         };
         _slider.ValueChanged += (_, _) => OnSliderChanged();
-        _slider.MouseDown += (_, _) => _dragging = true;
-        _slider.MouseUp += (_, _) => _dragging = false;
 
         _value = new Label
         {
@@ -67,14 +67,14 @@ internal sealed class PropertyRow : UserControl
             TextAlign = ContentAlignment.MiddleRight,
         };
 
-        _auto = new CheckBox
+        _auto = new ToggleSwitch
         {
             Text = "Auto",
+            AutoSize = false,
             Dock = DockStyle.Fill,
             Enabled = property.SupportsAuto,
             Visible = property.SupportsAuto,
-            AutoSize = false,
-            Margin = new Padding(10, 0, 0, 0),
+            Margin = new Padding(LogicalToDeviceUnits(12), 0, 0, 0),
         };
         _auto.CheckedChanged += (_, _) => OnAutoChanged();
 
@@ -91,7 +91,7 @@ internal sealed class PropertyRow : UserControl
         _updating = true;
         try
         {
-            _slider.Value = Math.Clamp(value.Value, _slider.Minimum, _slider.Maximum);
+            _slider.Value = value.Value;
             _auto.Checked = value.Auto && Property.SupportsAuto;
             UpdateVisuals();
         }
@@ -131,6 +131,6 @@ internal sealed class PropertyRow : UserControl
         _value.Text = PropertyMath.Format(Property.Definition, _slider.Value);
         // In auto mode the slider only shows what the camera is doing.
         _slider.Enabled = !_auto.Checked;
-        _value.ForeColor = _auto.Checked ? SystemColors.GrayText : SystemColors.ControlText;
+        _value.ForeColor = _auto.Checked ? Theme.TextSecondary : Theme.Text;
     }
 }

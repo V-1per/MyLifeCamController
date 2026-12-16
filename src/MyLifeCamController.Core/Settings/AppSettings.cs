@@ -15,6 +15,12 @@ public sealed class AppSettings
     /// <summary>"pt" or "en"; null follows the Windows language.</summary>
     public string? Language { get; set; }
 
+    /// <summary>Saved microphone values, keyed by <see cref="Audio.MicrophoneInfo.Id"/>.</summary>
+    public Dictionary<string, MicrophoneSetting> Microphones { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Id of the microphone the user picked last time.</summary>
+    public string? LastMicrophone { get; set; }
+
     public DeviceSettings GetOrCreate(CameraDeviceInfo device)
     {
         if (!Devices.TryGetValue(device.SettingsKey, out var ds))
@@ -42,6 +48,17 @@ public sealed class PropertySetting
     public bool Auto { get; set; }
 }
 
+public sealed class MicrophoneSetting
+{
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Input volume 0–100, or null if the user never changed it.</summary>
+    public int? Volume { get; set; }
+
+    /// <summary>Mute state, or null if the user never changed it.</summary>
+    public bool? Muted { get; set; }
+}
+
 public static class SettingsStore
 {
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
@@ -67,7 +84,12 @@ public static class SettingsStore
             }
 
             // Re-create dictionaries so lookups stay case-insensitive after deserialization.
-            var settings = new AppSettings { LastDevice = loaded.LastDevice, Language = loaded.Language };
+            var settings = new AppSettings
+            {
+                LastDevice = loaded.LastDevice,
+                Language = loaded.Language,
+                LastMicrophone = loaded.LastMicrophone,
+            };
             foreach (var (key, device) in loaded.Devices ?? [])
             {
                 settings.Devices[key] = new DeviceSettings
@@ -75,6 +97,14 @@ public static class SettingsStore
                     Name = device.Name,
                     Properties = new Dictionary<string, PropertySetting>(device.Properties ?? [], StringComparer.OrdinalIgnoreCase),
                 };
+            }
+
+            foreach (var (key, microphone) in loaded.Microphones ?? [])
+            {
+                if (microphone != null)
+                {
+                    settings.Microphones[key] = microphone;
+                }
             }
 
             return settings;

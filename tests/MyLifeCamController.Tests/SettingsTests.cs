@@ -65,6 +65,35 @@ public sealed class SettingsTests : IDisposable
     }
 
     [Fact]
+    public void Microphone_settings_round_trip()
+    {
+        var settings = new AppSettings { LastMicrophone = "{0.0.1.00000000}.{ABC}" };
+        settings.Microphones["{0.0.1.00000000}.{ABC}"] = new MicrophoneSetting { Name = "Microphone (LifeCam Studio)", Volume = 80, Muted = true };
+        settings.Microphones["{0.0.1.00000000}.{DEF}"] = new MicrophoneSetting { Name = "Other", Volume = 35 };
+
+        SettingsStore.Save(settings, FilePath);
+        var loaded = SettingsStore.Load(FilePath);
+
+        Assert.Equal("{0.0.1.00000000}.{ABC}", loaded.LastMicrophone);
+        var lifeCam = loaded.Microphones["{0.0.1.00000000}.{abc}"]; // case-insensitive
+        Assert.Equal("Microphone (LifeCam Studio)", lifeCam.Name);
+        Assert.Equal(80, lifeCam.Volume);
+        Assert.True(lifeCam.Muted);
+        Assert.Null(loaded.Microphones["{0.0.1.00000000}.{DEF}"].Muted); // never changed: not applied
+    }
+
+    [Fact]
+    public void Settings_from_version_1_1_load_without_microphones()
+    {
+        Directory.CreateDirectory(_dir);
+        File.WriteAllText(FilePath, """{ "Devices": {}, "LastDevice": null, "Language": "pt" }""");
+        var loaded = SettingsStore.Load(FilePath);
+        Assert.Empty(loaded.Microphones);
+        Assert.Null(loaded.LastMicrophone);
+        Assert.Equal("pt", loaded.Language);
+    }
+
+    [Fact]
     public void Lookups_are_case_insensitive_after_loading()
     {
         var settings = new AppSettings();
