@@ -1,9 +1,9 @@
 # Estado do projeto
 
-_Última atualização: 2026-12-16, no Mac._
+_Última atualização: 2026-12-16, no Windows._
 
 ## Onde fiquei
-- A v1.2.0 está escrita no ramo `main` (commit 79a617a), **ainda sem compilar nem testar**. O Mac não tem .NET, por decisão do dono (V-1per). A última release publicada continua a ser a v1.1.0.
+- A v1.2.0 já compila no Windows (só faltavam atributos `[DefaultValue]` no `FlatSlider`, por causa do erro WFO1000) e passam os 49 testes que não precisam da câmara. **Ainda falta testá-la com a câmara e na app.** O Mac não tem .NET, por decisão do dono (V-1per). A última release publicada continua a ser a v1.1.0.
 
 ## Feito nesta sessão
 - Aspeto escuro: cartões arredondados; slider, interruptor e medidor desenhados à mão (`src/MyLifeCamController/Ui/`); barra de título escura.
@@ -13,8 +13,8 @@ _Última atualização: 2026-12-16, no Mac._
 - Testes novos: `MicrophoneMatcherTests`, `StartupCommandTests` e as definições do microfone em `SettingsTests`. READMEs (inglês e português) atualizados.
 
 ## Próximo passo (no Windows)
-1. `dotnet build` e corrigir os erros de compilação (o código foi escrito sem compilador).
-2. `dotnet test --filter Category!=Hardware`, depois `dotnet test` com a câmara ligada.
+1. ~~`dotnet build`~~ e ~~`dotnet test --filter Category!=Hardware`~~: feito a 2026-12-16.
+2. `dotnet test` com a câmara ligada.
 3. Abrir a app e verificar:
    - o aspeto (cartões, sliders, listas escuras) a 100 % e a 150 % de escala;
    - o microfone: volume, silenciar, o nível a mexer, e se escolhe sozinho o microfone da LifeCam;
@@ -26,6 +26,6 @@ _Última atualização: 2026-12-16, no Mac._
 - Há uma release v1.0.0 em rascunho (Draft) no GitHub: perguntar se é para apagar.
 
 ## Atenção
-- O .NET 9 SDK não estava no PATH do Windows a 2026-12-15: verificar antes de compilar.
+- O .NET 9 SDK (9.0.321) está instalado no Windows, em `C:\Program Files\dotnet`.
 - O medidor de nível abre uma captura do microfone. Por isso o Windows mostra o ícone de microfone em uso enquanto a janela está aberta e não minimizada. Se isso incomodar, o medidor pode passar a ligar-se só com um botão.
 - Neste projeto não há nada que exista só no Mac.

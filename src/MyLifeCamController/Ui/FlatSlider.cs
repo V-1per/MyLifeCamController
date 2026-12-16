@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Drawing.Drawing2D;
 
 namespace MyLifeCamController.Ui;
@@ -22,12 +23,15 @@ internal sealed class FlatSlider : Control
     /// <summary>Raised whenever <see cref="Value"/> changes, by the user or by code.</summary>
     public event EventHandler? ValueChanged;
 
+    [DefaultValue(1)]
     public int SmallChange { get; set; } = 1;
+    [DefaultValue(10)]
     public int LargeChange { get; set; } = 10;
 
     /// <summary>True while the user holds the mouse button on the slider.</summary>
     public bool IsDragging { get; private set; }
 
+    [DefaultValue(0)]
     public int Minimum
     {
         get => _minimum;
@@ -44,6 +48,7 @@ internal sealed class FlatSlider : Control
         }
     }
 
+    [DefaultValue(100)]
     public int Maximum
     {
         get => _maximum;
@@ -60,6 +65,7 @@ internal sealed class FlatSlider : Control
         }
     }
 
+    [DefaultValue(0)]
     public int Value
     {
         get => _value;
